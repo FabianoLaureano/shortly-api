@@ -1,0 +1,14 @@
+import { Router } from 'express';
+
+const router = Router();
+
+router.get('/', (req, res) => {
+  res.status(200).json({
+    message: 'Server is running',
+    status: 'OK',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+export default router;
