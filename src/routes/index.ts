@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import authRoute from './auth.ts';
 
 const router = Router();
 
@@ -10,5 +11,7 @@ router.get('/', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+router.use('/auth', authRoute);
 
 export default router;
