@@ -1,0 +1,107 @@
+import bcrypt from 'bcrypt';
+import { eq } from 'drizzle-orm';
+import { db } from '../config/database.ts';
+import { users } from '../models/user.model.ts';
+import type {
+  SignUpSchemaType,
+  SignInSchemaType,
+} from '../validations/auth.validation.ts';
+
+export const hashPassword = async (password: string) => {
+  try {
+    return await bcrypt.hash(password, 10);
+  } catch (e) {
+    console.error(`Error hashing the password: ${e}`);
+    throw new Error('Error hashing');
+  }
+};
+
+export const comparePassword = async (
+  password: string,
+  hashedPassword: string,
+) => {
+  try {
+    return await bcrypt.compare(password, hashedPassword);
+  } catch (e) {
+    console.error(`Error comparing password: ${e}`);
+    throw new Error('Error comparing password');
+  }
+};
+
+export const createUser = async ({
+  name,
+  email,
+  password,
+  role = 'user',
+  total_visit_count = 0,
+}: SignUpSchemaType) => {
+  try {
+    const existingUser = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (existingUser.length > 0)
+      throw new Error('User with this email already exists');
+
+    const password_hash = await hashPassword(password);
+
+    const [newUser] = await db
+      .insert(users)
+      .values({ name, email, password: password_hash, role, total_visit_count })
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        total_visit_count: users.total_visit_count,
+        created_at: users.created_at,
+      });
+
+    console.log(`User ${newUser.email} created successfully`);
+    return newUser;
+  } catch (e) {
+    console.error(`Error creating the user: ${e}`);
+    throw e;
+  }
+};
+
+export const authenticateUser = async ({
+  email,
+  password,
+}: SignInSchemaType) => {
+  try {
+    const [existingUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (!existingUser) {
+      throw new Error('User not found');
+    }
+
+    const isPasswordValid = await comparePassword(
+      password,
+      existingUser.password,
+    );
+
+    if (!isPasswordValid) {
+      throw new Error('Invalid password');
+    }
+
+    console.log(`User ${existingUser.email} authenticated successfully`);
+    return {
+      id: existingUser.id,
+      name: existingUser.name,
+      email: existingUser.email,
+      role: existingUser.role,
+      total_visit_count: existingUser.total_visit_count,
+      created_at: existingUser.created_at,
+    };
+  } catch (e) {
+    console.error(`Error authenticating user: ${e}`);
+    throw e;
+  }
+};

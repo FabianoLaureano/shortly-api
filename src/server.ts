@@ -7,6 +7,7 @@ import path from 'path';
 import router from './routes/index.ts';
 import cors from 'cors';
 import corsOptions from './lib/cors.ts';
+import authRoutes from './routes/auth.routes.ts';
 
 const server = express();
 
@@ -37,6 +38,8 @@ server.use(compresssion());
     }
   }
 })();
+
+server.use('/api/auth', authRoutes);
 
 const serverTermination = async (signal: NodeJS.Signals): Promise<void> => {
   try {
