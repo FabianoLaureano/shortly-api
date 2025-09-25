@@ -9,6 +9,7 @@ import cors from 'cors';
 import corsOptions from './lib/cors.ts';
 import authRoutes from './routes/auth.routes.ts';
 import usersRoutes from './routes/users.routes.ts';
+import linksRoutes from './routes/links.routes.ts';
 
 const server = express();
 
@@ -42,6 +43,7 @@ server.use(compresssion());
 
 server.use('/api/auth', authRoutes);
 server.use('/api/users', usersRoutes);
+server.use('/api/links', linksRoutes);
 
 const serverTermination = async (signal: NodeJS.Signals): Promise<void> => {
   try {
